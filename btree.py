@@ -4,18 +4,29 @@ class BTreeNode:
         self.children = []
         self.leaf = leaf
 
-# 1. Setiap node (kecuali root) harus memiliki minimal (order//2) keys
-# 2. Setiap node harus memiliki maksimal (order-1) keys
-# 3. Setiap node (kecuali leaf) harus memiliki jumlah children yang sama dengan jumlah keys + 1
+# 1. Setiap node kecuali root harus punya minimal order//2 keys
+# 2. Setiap node harus punya max order-1 keys
+# 3. Setiap node kecuali leaf harus punya jumlah children yang sama dengan jumlah keys + 1
 class BTree:
     def __init__(self, order=3):
         self.order = order
         self.root = BTreeNode(leaf=True)
         self.visited_count = 0
+        self.deleted = []
 
     def search(self, key):
         self.visited_count = 0
-        return self._search(self.root, key)
+        found = self._search(self.root, key)
+        if found is None or key in self.deleted:
+            return None
+        return found
+
+    def delete(self, key):
+        if self.search(key) is not None:
+            self.deleted.append(key)
+            return True
+        return False
+
 
     def _search(self, node, key):
         self.visited_count += 1
@@ -32,6 +43,9 @@ class BTree:
         return self._search(node.children[i], key)
 
     def insert(self, key):
+        if key in self.deleted:
+            self.deleted.remove(key)
+            return 
         self._insert(self.root, key)
         if len(self.root.keys) >= self.order:
             new_root = BTreeNode(leaf=False)
@@ -78,8 +92,9 @@ class BTree:
             key = node.keys[i]
             if not node.leaf and min_size <= key[0]:
                 self._range_search(node.children[i], min_size, max_size, results)
-            if min_size <= key[0] <= max_size:
+            if min_size <= key[0] <= max_size and key not in self.deleted:
                 results.append(key)
+
             if key[0] > max_size:
                 return
         if not node.leaf:
