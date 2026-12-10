@@ -4,7 +4,6 @@ class BTreeNode:
         self.children = []
         self.leaf = leaf
 
-# Tulis 3 baris catatan aturan order = 3 milikmu di sini
 # 1. Setiap node (kecuali root) harus memiliki minimal (order//2) keys
 # 2. Setiap node harus memiliki maksimal (order-1) keys
 # 3. Setiap node (kecuali leaf) harus memiliki jumlah children yang sama dengan jumlah keys + 1
@@ -31,3 +30,16 @@ class BTree:
             return None
 
         return self._search(node.children[i], key)
+
+    def insert(self, key):
+        self._insert(self.root, key)
+
+    def _insert(self, node, key):
+        i = 0
+        while i < len(node.keys) and key > node.keys[i]:
+            i += 1
+
+        if node.leaf:
+            node.keys.insert(i, key)
+        else:
+            self._insert(node.children[i], key)
