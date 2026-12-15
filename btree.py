@@ -4,15 +4,19 @@ class BTreeNode:
         self.children = []
         self.leaf = leaf
 
-# 1. Setiap node kecuali root harus punya minimal order//2 keys
-# 2. Setiap node harus punya max order-1 keys
-# 3. Setiap node kecuali leaf harus punya jumlah children yang sama dengan jumlah keys + 1
+
+# Aturan B-Tree dengan order m:
+# 1. Setiap node kecuali root memiliki minimal (m - 1) // 2 keys
+# 2. Setiap node memiliki maksimal m - 1 keys
+# 3. Setiap node non-leaf memiliki jumlah children = jumlah keys + 1
 class BTree:
     def __init__(self, order=3):
+        if order < 3:
+            raise ValueError("Order B-Tree minimal 3")
         self.order = order
         self.root = BTreeNode(leaf=True)
         self.visited_count = 0
-        self.deleted = []
+        self.deleted = []  # Lazy deletion menggunakan list (tanpa built-in set/dict)
 
     def search(self, key):
         self.visited_count = 0
@@ -26,7 +30,6 @@ class BTree:
             self.deleted.append(key)
             return True
         return False
-
 
     def _search(self, node, key):
         self.visited_count += 1
@@ -45,7 +48,8 @@ class BTree:
     def insert(self, key):
         if key in self.deleted:
             self.deleted.remove(key)
-            return 
+            return
+
         self._insert(self.root, key)
         if len(self.root.keys) >= self.order:
             new_root = BTreeNode(leaf=False)
@@ -73,6 +77,7 @@ class BTree:
         right_child = BTreeNode(leaf=full_child.leaf)
         right_child.keys = full_child.keys[mid + 1:]
         full_child.keys = full_child.keys[:mid]
+
         if not full_child.leaf:
             right_child.children = full_child.children[mid + 1:]
             full_child.children = full_child.children[:mid + 1]
@@ -82,6 +87,8 @@ class BTree:
 
     def range_search(self, min_size, max_size):
         self.visited_count = 0
+        if min_size > max_size or len(self.root.keys) == 0:
+            return []
         results = []
         self._range_search(self.root, min_size, max_size, results)
         return results
@@ -92,12 +99,12 @@ class BTree:
             key = node.keys[i]
             if not node.leaf and min_size <= key[0]:
                 self._range_search(node.children[i], min_size, max_size, results)
+
             if min_size <= key[0] <= max_size and key not in self.deleted:
                 results.append(key)
 
             if key[0] > max_size:
                 return
-        if not node.leaf:
+
+        if not node.leaf and node.keys[-1][0] <= max_size:
             self._range_search(node.children[len(node.keys)], min_size, max_size, results)
-
-
