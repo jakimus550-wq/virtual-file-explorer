@@ -10,3 +10,5 @@ class Node:
         self.size = size
         self.parent = parent
         self.target = target
+        self.bst = None
+        self.is_deleted = False
