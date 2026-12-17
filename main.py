@@ -235,11 +235,19 @@ class VirtualFileExplorer:
             print(f"Error: Folder '{name}' tidak kosong. Hapus isinya terlebih dahulu.")
             return
 
+        full_path = self.get_full_path(target)
         target.is_deleted = True
+
         self.cwd.bst.delete(name)
+        self.hash_table.delete(full_path)
+        self.id_map.delete(str(target.id))
         self.graph.remove_edge(self.cwd, target, "containment")
         self.graph.remove_node(target)
-        print(f"Dihapus: {name}")
+
+        if target.type == "file":
+            self.btree.delete((target.size, target.id))
+
+        print(f"Dihapus: {full_path}")
 
     def run_bst_experiment(self):
         names = [f"file_{i:04d}.txt" for i in range(1000)]
