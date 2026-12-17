@@ -43,7 +43,6 @@ class DirectedGraph:
             self.nodes.pop(idx)
             self.edges.pop(idx)
 
-        # Hapus semua incoming edge menuju node ini
         for i in range(len(self.edges)):
             filtered = []
             for edge in self.edges[i]:
@@ -81,19 +80,29 @@ class DirectedGraph:
                 lines.append(f"{prefix}{connector}{node.name} -> [broken]")
                 return
 
-            lines.append(f"{prefix}{connector}{node.name} -> {target.name}")
-            if follow_links and target.type == "folder":
-                # BUG: Langsung menelusuri isi target tanpa mengecek apakah target.id
-                # sudah ada di daftar visited pada jalur traversal aktif
-                target_children = self.get_children(target)
-                for i in range(len(target_children)):
-                    child_last = (i == len(target_children) - 1)
-                    self._dfs_tree(target_children[i], next_prefix, child_last, follow_links, visited, lines)
+            if follow_links:
+                if target.id in visited:
+                    lines.append(f"{prefix}{connector}{node.name} -> {target.name} [cycle]")
+                    return
+
+                lines.append(f"{prefix}{connector}{node.name} -> {target.name}")
+                new_visited = visited + [target.id]
+
+                if target.type == "folder":
+                    target_children = self.get_children(target)
+                    for i in range(len(target_children)):
+                        child_last = (i == len(target_children) - 1)
+                        self._dfs_tree(target_children[i], next_prefix, child_last, follow_links, new_visited, lines)
+                elif target.type == "symlink":
+                    self._dfs_tree(target, next_prefix, True, follow_links, new_visited, lines)
+            else:
+                lines.append(f"{prefix}{connector}{node.name} -> {target.name}")
             return
 
         lines.append(f"{prefix}{connector}{node.name}")
         if node.type == "folder":
             children = self.get_children(node)
+            new_visited = visited + [node.id]
             for i in range(len(children)):
                 child_last = (i == len(children) - 1)
-                self._dfs_tree(children[i], next_prefix, child_last, follow_links, visited, lines)
+                self._dfs_tree(children[i], next_prefix, child_last, follow_links, new_visited, lines)
